@@ -1,0 +1,29 @@
+{
+  "arquivo_dados": "../Forjamento_H13/H13_D14mm_05_12_2025.txt",
+  "pasta_resultados": "results",
+  "colunas": ["t", "ax", "ay", "az", "def_longitudinal", "def_45", "def_circunferencial", "F"],
+  "unidades": {"t": "s", "ax": "m/s²", "ay": "m/s²", "az": "m/s²",
+               "def_longitudinal": "µε", "def_45": "µε", "def_circunferencial": "µε", "F": "kN"},
+
+  "janela_media_s": 0.01,
+  "altura_min_kN": 20.0,
+  "distancia_picos_s": 0.5,
+  "frac_borda": 0.03,
+  "ciclo_min_s": 0.10,
+
+  "margem_pre_s": 0.05,
+  "margem_pos_s": 0.10,
+
+  "janela_media_acel_s": 0.001,
+  "altura_min_acel_ms2": 30,
+  "distancia_picos_acel_s": 0.5,
+
+  "limites_faixas_kN": [30, 60, 230, 280],
+  "largura_barra_kN": 10,
+  "fases_s": {"baixa amplitude": 0, "força máxima": 680, "ruptura": 1250},
+
+  "zoom_t0_s": null,
+  "zoom_duracao_s": 6.0,
+  "n_sobrepostos": 1025,
+  "dpi": 200
+}
