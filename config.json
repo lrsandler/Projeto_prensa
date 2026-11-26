@@ -17,6 +17,12 @@
   "janela_media_acel_s": 0.001,
   "altura_min_acel_ms2": 30,
   "distancia_picos_acel_s": 0.5,
+  "janela_envelope_acel_s": 0.005,
+  "limiar_borda_acel_ms2": 1.0,
+  "uniao_acel_s": 0.03,
+
+  "margem_pre_acel_s": 0.05,
+  "margem_pos_acel_s": 0.8,
 
   "limites_faixas_kN": [30, 60, 230, 280],
   "largura_barra_kN": 10,
@@ -24,6 +30,5 @@
 
   "zoom_t0_s": null,
   "zoom_duracao_s": 6.0,
-  "n_sobrepostos": 1025,
-  "dpi": 200
+  "n_sobrepostos": 1025
 }

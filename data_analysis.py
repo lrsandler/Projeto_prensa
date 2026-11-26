@@ -19,15 +19,12 @@ DEFORM = ["def_longitudinal", "def_45", "def_circunferencial"]
 
 def finalizar(fig, nome, mostrar=False):
     fig.tight_layout()
-    fig.savefig(SAIDA / nome, dpi=CONFIG["dpi"])
+    fig.savefig(SAIDA / nome, dpi=200)
     if mostrar:
         plt.show()
     plt.close(fig)
 
 def carregar_dados():
-    # Um instante como 1100.0003 precisa de 8 dígitos (4 antes e 4 depois da vírgula) e o float32
-    # guarda só ~7, então arredondaria para o valor mais próximo que consegue representar
-    # Os outros canais ficam em float32 (7 dígitos é mais que a precisão dos sensores)
     tipos = {c: np.float64 if c == "t" else np.float32 for c in CONFIG["colunas"]}
     dados = pd.read_csv(PASTA / CONFIG["arquivo_dados"], sep=r"\s+", header=None, names=CONFIG["colunas"], dtype=tipos)
     
@@ -171,7 +168,7 @@ def marcar_ciclos(ax, t, ciclos, a, b):
 
 
 def sobrepor_recortes(fig, ax, x, ciclos, fs, nome, cmap="Reds"):
-    """Recortes sobrepostos alinhados no início do ciclo """
+    """Recortes sobrepostos alinhados no início do ciclo, pode ser salteado se mudar param n_sobrepostos no config"""
 
     #seleciona n_sobrepostos ciclos(setado no config) igualmente espaçados
     indices = np.linspace(0, len(ciclos) - 1, min(CONFIG["n_sobrepostos"], len(ciclos))).astype(int)
@@ -207,8 +204,6 @@ def plotar_az_sobreposta(dados, ciclos, fs):
 
 
 def plotar_ciclos_unidos(dados, ciclos, fs, por_figura=12):
-    """Mostra os ciclos que juntaram mais de um pico: força medida e suavizada, os picos
-    unidos (▼), o limiar de borda de cada pico (pontilhado) e o início/fim do ciclo."""
     unidos = ciclos[ciclos.n_picos > 1]
     print(f"{len(unidos)} ciclos com mais de um pico")
     if unidos.empty:
@@ -341,6 +336,60 @@ def verificar_impactos(dados, ciclos, fs):
     return impactos
 
 
+def trechos_acima(x, limiar, uniao):
+    #mascara de borda: 1 = acima do limiar -1 = termina o trecho 
+    borda = np.diff(np.r_[0, (x > limiar).astype(np.int8), 0])
+    inicios, fins = np.flatnonzero(borda == 1), np.flatnonzero(borda == -1)
+
+    if len(inicios) == 0:
+        return inicios, fins
+    
+    separado = (inicios[1:] - fins[:-1]) >= uniao        #quando separado é True começa um trecho novo
+    return inicios[np.r_[True, separado]], fins[np.r_[separado, True]]
+
+
+def detectar_ciclos_acel(dados, ciclos_forca, fs):
+    t = dados.t.to_numpy()
+    F = dados.F.to_numpy()
+
+    #retira mediana que é aproximadamente a gravidade
+    desvio = np.abs(dados.az.to_numpy() - np.median(dados.az))
+    desvio_suav, picos = detectar_picos(desvio, fs, CONFIG["janela_media_acel_s"], CONFIG["altura_min_acel_ms2"],CONFIG["distancia_picos_acel_s"])
+
+    #janela da media mais larga para a vibração n cruzar o limiar de borda muitas x 
+    envelope = media_movel(desvio, janela_impar(CONFIG["janela_envelope_acel_s"], fs))
+    inicios, fins = trechos_acima(envelope, CONFIG["limiar_borda_acel_ms2"], int(CONFIG["uniao_acel_s"] * fs))
+
+    # trecho que contém cada pico 
+    k = np.searchsorted(inicios, picos, side="right") - 1
+    linhas = []
+    for j in np.unique(k):
+        p = picos[k == j]
+        linhas.append((inicios[j], fins[j], p[np.argmax(desvio_suav[p])], len(p)))
+    ciclos = pd.DataFrame(linhas, columns=["inicio", "fim", "pico", "n_picos"])
+
+    fim_anterior = np.r_[0, ciclos.fim[:-1]]
+    inicio_seguinte = np.r_[ciclos.inicio[1:], len(t)]
+    ciclos["corte_inicio"] = np.maximum(ciclos.inicio - int(CONFIG["margem_pre_acel_s"] * fs), fim_anterior)
+    ciclos["corte_fim"] = np.minimum(ciclos.fim + int(CONFIG["margem_pos_acel_s"] * fs), inicio_seguinte)
+
+    ciclos["t_inicio"] = t[ciclos.inicio]
+    ciclos["t_pico"] = t[ciclos.pico]
+    ciclos["duracao_s"] = (ciclos.fim - ciclos.inicio) / fs
+    ciclos["az_pico_ms2"] = desvio_suav[ciclos.pico]
+    ciclos["F_pico_kN"] = [F[a:b].max() for a, b in zip(ciclos.corte_inicio, ciclos.corte_fim)]   # no recorte
+
+    # ciclo da força que contém o pico do acelerômetro (-1 = nenhum)
+    kf = np.searchsorted(ciclos_forca.corte_inicio, ciclos.pico, side="right") - 1
+    dentro = (kf >= 0) & (ciclos.pico < ciclos_forca.corte_fim.to_numpy()[np.maximum(kf, 0)])
+    ciclos["ciclo_forca"] = np.where(dentro, kf, -1)
+
+    ciclos.to_csv(SAIDA / "ciclos_acel.csv", index_label="ciclo")
+    print(f"aceleração: {len(picos)} picos | {len(picos) - len(ciclos)} unidos | {len(ciclos)} ciclos | "
+          f"{dentro.sum()} coincidem com ciclos da força")
+    return ciclos
+
+
 if __name__ == "__main__":
     SAIDA.mkdir(parents=True, exist_ok=True)
     dados, fs = carregar_dados()
@@ -360,4 +409,7 @@ if __name__ == "__main__":
     plotar_az_sobreposta(dados, ciclos, fs)
 
     verificar_impactos(dados, ciclos, fs)
+
+    # ciclos pelo acelerômetro em z 
+    detectar_ciclos_acel(dados, ciclos, fs)
 
