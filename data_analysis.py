@@ -48,7 +48,7 @@ def plotar_brutos(dados):
         ax.set_ylabel(f"{canal} [{CONFIG['unidades'][canal]}]")
 
     axs[-1].set_xlabel("t[s]")
-    finalizar(fig, "dados_brutos_forca_acelerometro.png", mostrar=True)
+    finalizar(fig, "dados_brutos_forca_acelerometro.png")
 
     fig, axs = plt.subplots(4, 1, figsize=(13, 10), sharex=True, sharey=True)
     for ax, canal, cor in zip(axs, DEFORM, cores):
@@ -59,7 +59,7 @@ def plotar_brutos(dados):
     axs[3].legend(loc="upper left")
     axs[0].set_title("Deformações")
     axs[-1].set_xlabel("t[s]")
-    finalizar(fig, "dados_brutos_deformacoes.png", mostrar=True)
+    finalizar(fig, "dados_brutos_deformacoes.png")
 
 def media_movel(x, janela):
     h = janela // 2 # meia janela
@@ -154,7 +154,7 @@ def detectar_ciclos(dados, fs):
 def janela_zoom(t, ciclos):
     t0 = CONFIG["zoom_t0_s"]
     if t0 is None:
-        t0 = t[ciclos.corte_inicio.iloc[len(ciclos) // 2]] - 0.3
+        t0 = t[ciclos.corte_inicio.iloc[0]]
     return np.searchsorted(t, [t0, t0 + CONFIG["zoom_duracao_s"]])
 
 
@@ -250,7 +250,7 @@ def plotar_forca(dados, ciclos, fs):
     ax.plot(t[ciclos.pico], ciclos.F_pico_kN, "o", ms=2.5, color=vermelho, label="pico de cada ciclo")
     ax.set(title=f"Força: {len(ciclos)} ciclos detectados", xlabel="t [s]", ylabel="F [kN]")
     ax.legend(loc="upper left")
-    finalizar(fig, "forca.png", mostrar=True)
+    finalizar(fig, "forca.png")
 
     a, b = janela_zoom(t, ciclos)
     sel = ciclos[(ciclos.pico >= a) & (ciclos.pico < b)]
@@ -412,4 +412,3 @@ if __name__ == "__main__":
 
     # ciclos pelo acelerômetro em z 
     detectar_ciclos_acel(dados, ciclos, fs)
-

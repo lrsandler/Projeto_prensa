@@ -1,7 +1,6 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib import colormaps
-
 from data_analysis import CONFIG, SAIDA, DEFORM, carregar_dados
 
 PASTA_PLOTS = SAIDA / "ciclos_acel"
@@ -67,13 +66,15 @@ def plotar_ciclo(fig, axs, dados, num, c, cf=None):
     ax_az.set_title(f"ciclo {num} | t = {c.t_inicio:.3f} s | duração = {c.duracao_s * 1000:.0f} ms | "
                     f"{int(c.n_picos)} pico(s) | |az| pico = {c.az_pico_ms2:.0f} m/s² | "
                     f"F máx = {c.F_pico_kN:.0f} kN")
-    fig.savefig(PASTA_PLOTS / f"{num:04d}.png", dpi=100)
+    # ciclos marcados para ignorar no config vão para a subpasta remover
+    pasta = PASTA_PLOTS / "remover" if num in CONFIG["ciclos_acel_ignorar"] else PASTA_PLOTS
+    fig.savefig(pasta / f"{num:04d}.png", dpi=100)
 
 
 if __name__ == "__main__":
     ciclos = pd.read_csv(SAIDA / "ciclos_acel.csv", index_col="ciclo")
     ciclos_forca = pd.read_csv(SAIDA / "ciclos.csv", index_col="ciclo")
-    PASTA_PLOTS.mkdir(parents=True, exist_ok=True)
+    (PASTA_PLOTS / "remover").mkdir(parents=True, exist_ok=True)
     dados, fs = carregar_dados()
 
     # uma figura reaproveita em todos os ciclos

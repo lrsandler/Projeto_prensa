@@ -22,13 +22,25 @@
   "uniao_acel_s": 0.03,
 
   "margem_pre_acel_s": 0.05,
-  "margem_pos_acel_s": 0.8,
+  "margem_pos_acel_s": 0.10,
 
   "limites_faixas_kN": [30, 60, 230, 280],
   "largura_barra_kN": 10,
   "fases_s": {"baixa amplitude": 0, "força máxima": 680, "ruptura": 1250},
 
-  "zoom_t0_s": null,
+  "zoom_t0_s": 650,
   "zoom_duracao_s": 6.0,
-  "n_sobrepostos": 1025
+  "n_sobrepostos": 1025,
+
+  "conjuntos_canais": {"forca": ["F"], "az": ["az"], "forca_az": ["F", "az"],
+                       "ax": ["ax"], "ay": ["ay"], "acel": ["ax", "ay", "az"]},
+  "limite_zona_kN": 230,
+  "mapas_por_fase": {"força máxima": ["az"]},
+  "ciclos_acel_ignorar": [19, 20, 21, 22, 23, 24, 25, 26, 27, 32, 33, 34,
+                          110, 192, 310, 320, 343, 409, 472, 479, 515, 522],
+  "n_bins_entropia": 32,
+  "tsne_perplexidade": 30,
+  "umap_vizinhos": 15,
+  "umap_dist_min": 0.1,
+  "semente": 0
 }

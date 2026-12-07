@@ -50,6 +50,18 @@ O script usa o desvio `|az − mediana(az)|`. A mediana é o nível de repouso, 
 | `altura_min_acel_ms2` | `30` | **Limiar** do desvio, em m/s². Picos abaixo dele não contam como impacto. |
 | `distancia_picos_acel_s` | `0.5` | Distância mínima entre dois impactos, em s (mesma lógica de `distancia_picos_s`). |
 
+### Ciclos pelo acelerômetro
+
+Cada ciclo é o trecho em que o envelope (média móvel) de `|az − repouso|` fica acima de um limiar e que contém pelo menos um impacto. Ficam salvos em `ciclos_acel.csv` (coluna `ciclo_forca` = ciclo da força correspondente, `-1` se nenhum). O script `plot_cycles_acel.py` lê esse arquivo e salva uma imagem por ciclo em `ciclos_acel/<n do ciclo>.png` (az, força e deformações no recorte).
+
+| Variável | Exemplo | O que é |
+|---|---|---|
+| `janela_envelope_acel_s` | `0.005` | Largura da média móvel que gera o envelope, em s. Mais larga que `janela_media_acel_s` para a vibração não cruzar o limiar a cada oscilação. |
+| `limiar_borda_acel_ms2` | `1.0` | Envelope acima deste valor, em m/s², conta como dentro do ciclo (o repouso fica em ~0,2 m/s²). |
+| `uniao_acel_s` | `0.03` | Trechos acima do limiar separados por menos que isso, em s, são unidos no mesmo ciclo (ex.: impacto e vibração do retorno). |
+| `margem_pre_acel_s` | `0.05` | Tempo incluído **antes** do início de cada ciclo no recorte, em s. |
+| `margem_pos_acel_s` | `0.10` | Tempo incluído **depois** do fim de cada ciclo no recorte, em s. |
+
 ### Validação: faixas de força e fases do ensaio
 
 Cada ciclo é classificado pela força de pico (faixa) e pelo instante em que começou (fase). O resultado é um histograma e uma tabela cruzada fase × faixa.
@@ -64,7 +76,24 @@ Cada ciclo é classificado pela força de pico (faixa) e pelo instante em que co
 
 | Variável | Exemplo | O que é |
 |---|---|---|
-| `zoom_t0_s` | `null` | Instante inicial dos gráficos de zoom, em s. Com `null`, o zoom é posicionado automaticamente perto do ciclo do meio do ensaio. |
+| `zoom_t0_s` | `null` | Instante inicial dos gráficos de zoom, em s. Com `null`, o zoom começa no recorte do primeiro ciclo. |
 | `zoom_duracao_s` | `6.0` | Duração da janela de zoom, em s. |
 | `n_sobrepostos` | `150` | Quantos recortes de ciclo desenhar sobrepostos nos gráficos de força, deformações e az. Eles são escolhidos igualmente espaçados ao longo do ensaio, e a cor indica o número do ciclo. |
-| `dpi` | `200` | Resolução das figuras salvas. |
+
+### Mapas multidimensionais (t-SNE e UMAP)
+
+`plot_multidimensional.py` calcula métricas em cada evento e projeta os eventos em 2D com t-SNE e UMAP. Cada evento vira um ponto. Há duas janelas, ambas sem margens: `acel` (início ao fim do trecho detectado pela aceleração) e `acel_ate_forca` (início detectado pela aceleração até o fim do ciclo de força correspondente). As métricas são padronizadas (z-score) antes da projeção. Todas as métricas entram em todos os mapas. A entropia usa número fixo de bins e as métricas espectrais usam o espectro normalizado, para janelas de tamanhos diferentes serem comparáveis.
+
+As métricas ficam em `multidimensional/metricas_<janela>.csv` e são reaproveitadas nas próximas execuções. Use `python plot_multidimensional.py --recalcular` depois de mudar a detecção dos ciclos. Cada figura põe t-SNE e UMAP dos mesmos eventos lado a lado, e o título diz a janela, os canais e as métricas usadas. As figuras ficam em `multidimensional/mapa__janela-<janela>__canais-<canais>__cor-<faixa|fase>.png`. Em `cor-faixa`, os eventos com pico de força abaixo de `limite_zona_kN` ficam em azuis e os demais em vermelhos, com o tom indicando a força. Em `cor-fase`, cada fase do ensaio tem uma paleta (azuis, vermelhos, verdes), com o tom indicando o instante do evento. As coordenadas de cada ponto ficam em `coordenadas__<mesmo nome>.csv`.
+
+| Variável | Exemplo | O que é |
+|---|---|---|
+| `conjuntos_canais` | `{"forca": ["F"], ...}` | Combinações de canais. Cada uma gera seus próprios mapas. |
+| `ciclos_acel_ignorar` | `[19, 20, ...]` | Números dos ciclos da aceleração a descartar. Ficam fora dos mapas e `plot_cycles_acel.py` salva as figuras deles em `ciclos_acel/remover/`. Mudar a lista não exige `--recalcular`. |
+| `mapas_por_fase` | `{"força máxima": ["az"]}` | Mapas extras só com os eventos de uma fase (nomes de `fases_s`) e as combinações de canais indicadas (nomes de `conjuntos_canais`). Dentro de uma fase a força dos golpes é parecida, então a organização pelo tempo não vem da força. O nome do arquivo ganha `__fase-<fase>`. |
+| `limite_zona_kN` | `230` | A cor usa a faixa do pico de força (a mesma de `validar_identificacao_picos`). Faixas abaixo deste valor ficam em azuis, a partir dele em vermelhos. |
+| `n_bins_entropia` | `32` | Número fixo de bins do histograma de amplitudes da entropia. |
+| `tsne_perplexidade` | `30` | Perplexidade do t-SNE (aproximadamente quantos vizinhos cada ponto considera). |
+| `umap_vizinhos` | `15` | Número de vizinhos do UMAP. Maior valoriza a estrutura global. |
+| `umap_dist_min` | `0.1` | Distância mínima entre pontos no UMAP. Menor deixa os grupos mais compactos. |
+| `semente` | `0` | Semente aleatória, para os mapas saírem iguais a cada execução. |
